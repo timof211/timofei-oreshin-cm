@@ -4,6 +4,10 @@ import json
 from pathlib import Path
 
 MEM_SIZE = 1 << 20
+OP_LOAD_CONST = 0
+OP_GE = 1
+OP_READ = 2
+OP_WRITE = 6
 
 
 def fit(name, value, bits):
@@ -129,56 +133,68 @@ def write_u32(mem, addr, value):
     mem[addr:addr + 4] = (value & 0xFFFFFFFF).to_bytes(4, "little")
 
 
+def _exec_load_const(mem, pc, prog_len):
+    if pc + 7 > prog_len:
+        raise ValueError("Truncated operation load_const")
+    val = int.from_bytes(mem[pc:pc + 7], "little")
+    B = (val >> 3) & 0x3FFFFF
+    C = (val >> 25) & 0x0FFFFFFF
+    write_u32(mem, B, C)
+    return 7, f"load_const B={B} C={C}"
+
+
+def _exec_read(mem, pc, prog_len):
+    if pc + 6 > prog_len:
+        raise ValueError("Truncated operation read")
+    val = int.from_bytes(mem[pc:pc + 6], "little")
+    B = (val >> 3) & 0x3FFFFF
+    C = (val >> 25) & 0x3FFFFF
+    ptr = read_u32(mem, C)
+    operand = read_u32(mem, ptr)
+    write_u32(mem, B, operand)
+    return 6, f"read B={B} C={C} (ptr={ptr})"
+
+
+def _exec_write(mem, pc, prog_len):
+    if pc + 8 > prog_len:
+        raise ValueError("Truncated operation write")
+    val = int.from_bytes(mem[pc:pc + 8], "little")
+    B = (val >> 3) & 0x3FFFFF
+    C = (val >> 25) & 0x3FFFFF
+    D = (val >> 47) & 0x3FFF
+    operand = read_u32(mem, C)
+    addr = read_u32(mem, B) + D
+    write_u32(mem, addr, operand)
+    return 8, f"write B={B} C={C} D={D} (addr={addr})"
+
+
+def _exec_ge(mem, pc, prog_len):
+    if pc + 9 > prog_len:
+        raise ValueError("Truncated operation ge")
+    val = int.from_bytes(mem[pc:pc + 9], "little")
+    B = (val >> 3) & 0x3FFFFF
+    C = (val >> 25) & 0x3FFFFF
+    D = (val >> 47) & 0x3FFFFF
+    lhs = read_u32(mem, C)
+    rhs = read_u32(mem, B)
+    res = 1 if lhs >= rhs else 0
+    return 9, f"ge B={B} C={C} D={D} ({lhs} >= {rhs} -> {res})"
+
+
+_HANDLERS = {
+    OP_LOAD_CONST: _exec_load_const,
+    OP_READ:       _exec_read,
+    OP_WRITE:      _exec_write,
+    OP_GE:         _exec_ge,
+}
+
+
 def decode_and_execute(mem, pc, prog_len):
     a = mem[pc] & 0x7
-
-    if a == 0:  # load_const
-        if pc + 7 > prog_len:
-            raise ValueError("Truncated operaion load_const")
-        val = int.from_bytes(mem[pc:pc + 7], "little")
-        B = (val >> 3) & 0x3FFFFF
-        C = (val >> 25) & 0x0FFFFFFF
-        write_u32(mem, B, C)
-        return 7, f"load_const B={B} C={C}"
-
-    if a == 2:  # read
-        if pc + 6 > prog_len:
-            raise ValueError("Truncated operaion read")
-        val = int.from_bytes(mem[pc:pc + 6], "little")
-        B = (val >> 3) & 0x3FFFFF
-        C = (val >> 25) & 0x3FFFFF
-        ptr = read_u32(mem, C)
-        operand = read_u32(mem, ptr)
-        write_u32(mem, B, operand)
-        return 6, f"read B={B} C={C} (ptr={ptr})"
-
-    if a == 6:  # write
-        if pc + 8 > prog_len:
-            raise ValueError("Truncated operaion write")
-        val = int.from_bytes(mem[pc:pc + 8], "little")
-        B = (val >> 3) & 0x3FFFFF
-        C = (val >> 25) & 0x3FFFFF
-        D = (val >> 47) & 0x3FFF
-        operand = read_u32(mem, C)
-        addr = read_u32(mem, B) + D
-        write_u32(mem, addr, operand)
-        return 8, f"write B={B} C={C} D={D} (addr={addr})"
-
-    if a == 1:  # ge
-        if pc + 9 > prog_len:
-            raise ValueError("Обрезанная команда ge")
-        val = int.from_bytes(mem[pc:pc + 9], "little")
-        B = (val >> 3) & 0x3FFFFF
-        C = (val >> 25) & 0x3FFFFF
-        D = (val >> 47) & 0x3FFFFF
-        lhs = read_u32(mem, C)
-        rhs = read_u32(mem, B)
-        res = 1 if lhs >= rhs else 0
-        write_u32(mem, D, res)
-        return 9, f"ge B={B} C={C} D={D} ({lhs} >= {rhs} -> {res})"
-
-    raise ValueError(f"Unknown operation code A={a} at {pc}")
-
+    handler = _HANDLERS.get(a)
+    if handler is None:
+        raise ValueError(f"Unknown operation code A={a} at {pc}")
+    return handler(mem, pc, prog_len)
 
 def cmd_run(args):
     binary = Path(args.binary).read_bytes()

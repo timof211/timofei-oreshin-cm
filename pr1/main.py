@@ -95,12 +95,10 @@ class ShellEmulator:
         self.root = root
         self.root.title(f"Shell Emulator — {VFS_NAME}")
         self.root.geometry("1920x1080")
-
         self.cwd = "/"
         self.running = True
         self.vfs = vfs
         self.script_path = os.path.abspath(script_path) if script_path else None
-
         self.commands = {
             "ls":    self.cmd_ls,
             "cd":    self.cmd_cd,
@@ -111,7 +109,6 @@ class ShellEmulator:
             "rm":    self.cmd_rm,
             "exit":  self.cmd_exit,
         }
-
         self.console = tk.Text(
             root, bg="black", fg="#00ff00",
             font=("Consolas", 11),
@@ -119,7 +116,6 @@ class ShellEmulator:
         )
         self.console.pack(fill="both", expand=True)
         self.console.focus_set()
-
         self.console.bind("<Return>",    self.on_enter)
         self.console.bind("<BackSpace>", self.on_backspace)
         self.console.bind("<Delete>",    self.on_delete)
@@ -129,12 +125,14 @@ class ShellEmulator:
         self.console.bind("<Tab>",       self.block_key)
         self.console.bind("<Home>",      self.on_home)
         self.console.bind("<Button-1>",  self.clamp_click)
-
         self.print(f"[debug] VFS name      : {VFS_NAME}")
         self.print(f"[debug] VFS nodes     : {len(self.vfs.nodes)}")
         self.print(f"[debug] Script path   : {self.script_path or '<none>'}")
+
+    def script(self) -> void:
         if self.script_path:
-            self.print(f"[debug] Script exists : {os.path.isfile(self.script_path)}")
+            self.print(f"[debug] Script exists :\
+                {os.path.isfile(self.script_path)}")
         self.print("")
 
         if self.script_path:
