@@ -55,10 +55,62 @@ def print_ir(ir):
 
 def cmd_assemble(args):
     program = json.loads(Path(args.source).read_text(encoding="utf-8"))
-    ir = build_ir(program)
+    binary, ir = assemble(program)
+    Path(args.output).write_bytes(binary)
     if args.test:
         print("Intermediate representation:")
         print_ir(ir)
+        print("Machine code bytes:")
+        print(" ".join(f"{b:02X}" for b in binary))
+    print(f"Binary size: {len(binary)} bytes")
+
+def pack_le(value, size):
+    return int(value).to_bytes(size, "little", signed=False)
+
+
+def enc_load_const(i):
+    return pack_le((i["addr"] << 3) | (i["value"] << 25), 7)
+
+
+def enc_read(i):
+    return pack_le(2 | (i["dst"] << 3) | (i["ptr"] << 25), 6)
+
+
+def enc_write(i):
+    return pack_le(6 | (i["base_ptr"] << 3)
+                   | (i["src"] << 25) | (i["offset"] << 47), 8)
+
+
+def enc_ge(i):
+    return pack_le(1 | (i["rhs_addr"] << 3)
+                   | (i["lhs_addr"] << 25) | (i["dst"] << 47), 9)
+
+
+ENCODERS = {
+    "load_const": ("load_const", enc_load_const),
+    "read":       ("read",       enc_read),
+    "write":      ("write",      enc_write),
+    "ge":         ("ge",         enc_ge),
+}
+
+
+def assemble(program):
+    if isinstance(program, dict):
+        program = program["program"]
+    binary, ir = bytearray(), []
+    for idx, ins in enumerate(program):
+        op = ins.get("op")
+        key = ("load_const" if op in ("load_const", "load")
+               else "read"     if op in ("read", "read_mem")
+               else "write"    if op in ("write", "write_mem")
+               else "ge"       if op in ("ge", "cmp_ge", ">=")
+               else None)
+        if key is None:
+            raise ValueError(f"Неизвестная команда #{idx}: {op!r}")
+        name, fn = ENCODERS[key]
+        binary.extend(fn(ins))
+    ir = build_ir(program)
+    return bytes(binary), ir
 
 
 def main():
