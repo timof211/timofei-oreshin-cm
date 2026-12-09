@@ -52,7 +52,8 @@ def print_ir(ir):
         for f in ("B", "C", "D"):
             if f in x:
                 parts.append(f"{f}={x[f]}")
-        print(f"{x['index']:04d} {x['op']:10s} size={x['size']} " + " ".join(parts))
+        print(f"{x['index']:04d} {x['op']:10s}\
+               size={x['size']} " + " ".join(parts))
 
 
 def cmd_assemble(args):
@@ -65,6 +66,7 @@ def cmd_assemble(args):
         print("Machine code bytes:")
         print(" ".join(f"{b:02X}" for b in binary))
     print(f"Binary size: {len(binary)} bytes")
+
 
 def pack_le(value, size):
     return int(value).to_bytes(size, "little", signed=False)
@@ -195,14 +197,18 @@ def cmd_run(args):
         if steps > args.max_steps:
             raise RuntimeError("Step limit reached")
 
-    a, b = args.range.split(":") if args.range else (str(args.start), str(args.end))
+    if args.range:
+        a, b = args.range.split(":")
+    else:
+        (str(args.start), str(args.end))
     start, end = int(a, 0), int(b, 0)
     with open(args.dump, "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n')
         f.write(f'<memory start="{start}" end="{end}">\n')
         for addr in range(start, end + 1):
             v = mem[addr] if 0 <= addr < MEM_SIZE else 0
-            f.write(f'  <byte address="{addr}" value="{v}" hex="0x{v:02X}"/>\n')
+            f.write(f'  <byte address="{addr}"\
+                     value="{v}" hex="0x{v:02X}"/>\n')
         f.write("</memory>\n")
     print(f"Executed {steps} instructions; dump: {args.dump}")
 
