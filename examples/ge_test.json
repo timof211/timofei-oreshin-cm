@@ -1,0 +1,10 @@
+{
+  "program": [
+    {"op": "load_const", "addr": 6000, "value": 100},
+    {"op": "load_const", "addr": 6004, "value": 57},
+    {"op": "ge", "rhs_addr": 6004, "lhs_addr": 6000, "dst": 6008},
+
+    {"op": "load_const", "addr": 6010, "value": 10},
+    {"op": "ge", "rhs_addr": 6004, "lhs_addr": 6010, "dst": 6012}
+  ]
+}

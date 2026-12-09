@@ -162,6 +162,19 @@ def decode_and_execute(mem, pc, prog_len):
         write_u32(mem, addr, operand)
         return 8, f"write B={B} C={C} D={D} (addr={addr})"
 
+    if a == 1:  # ge
+        if pc + 9 > prog_len:
+            raise ValueError("Обрезанная команда ge")
+        val = int.from_bytes(mem[pc:pc + 9], "little")
+        B = (val >> 3) & 0x3FFFFF
+        C = (val >> 25) & 0x3FFFFF
+        D = (val >> 47) & 0x3FFFFF
+        lhs = read_u32(mem, C)
+        rhs = read_u32(mem, B)
+        res = 1 if lhs >= rhs else 0
+        write_u32(mem, D, res)
+        return 9, f"ge B={B} C={C} D={D} ({lhs} >= {rhs} -> {res})"
+
     raise ValueError(f"Unknown operation code A={a} at {pc}")
 
 
