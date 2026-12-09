@@ -1,0 +1,25 @@
+{
+  "program": [
+    {"op": "load_const", "addr": 2000, "value": 57},
+
+    {"op": "load_const", "addr": 1000, "value": 12},
+    {"op": "load_const", "addr": 1004, "value": 57},
+    {"op": "load_const", "addr": 1008, "value": 100},
+    {"op": "load_const", "addr": 1012, "value": 56},
+    {"op": "load_const", "addr": 1016, "value": 58},
+    {"op": "load_const", "addr": 1020, "value": 0},
+    {"op": "load_const", "addr": 1024, "value": 200},
+    {"op": "load_const", "addr": 1028, "value": 57},
+    {"op": "load_const", "addr": 1032, "value": 30},
+
+    {"op": "ge", "rhs_addr": 2000, "lhs_addr": 1000, "dst": 3000},
+    {"op": "ge", "rhs_addr": 2000, "lhs_addr": 1004, "dst": 3004},
+    {"op": "ge", "rhs_addr": 2000, "lhs_addr": 1008, "dst": 3008},
+    {"op": "ge", "rhs_addr": 2000, "lhs_addr": 1012, "dst": 3012},
+    {"op": "ge", "rhs_addr": 2000, "lhs_addr": 1016, "dst": 3016},
+    {"op": "ge", "rhs_addr": 2000, "lhs_addr": 1020, "dst": 3020},
+    {"op": "ge", "rhs_addr": 2000, "lhs_addr": 1024, "dst": 3024},
+    {"op": "ge", "rhs_addr": 2000, "lhs_addr": 1028, "dst": 3028},
+    {"op": "ge", "rhs_addr": 2000, "lhs_addr": 1032, "dst": 3032}
+  ]
+}
