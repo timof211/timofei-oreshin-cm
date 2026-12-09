@@ -1,0 +1,8 @@
+{
+  "program": [
+    {"op": "load_const", "addr": 778, "value": 92},
+    {"op": "read",       "dst": 759, "ptr": 65},
+    {"op": "write",      "base_ptr": 25, "src": 179, "offset": 241},
+    {"op": "ge",         "rhs_addr": 167, "lhs_addr": 928, "dst": 144}
+  ]
+}
