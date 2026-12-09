@@ -3,6 +3,8 @@ import argparse
 import json
 from pathlib import Path
 
+MEM_SIZE = 1 << 20
+
 
 def fit(name, value, bits):
     if not isinstance(value, int) or value < 0 or value >= (1 << bits):
@@ -106,21 +108,112 @@ def assemble(program):
                else "ge"       if op in ("ge", "cmp_ge", ">=")
                else None)
         if key is None:
-            raise ValueError(f"Неизвестная команда #{idx}: {op!r}")
+            raise ValueError(f"Unknown operation #{idx}: {op!r}")
         name, fn = ENCODERS[key]
         binary.extend(fn(ins))
     ir = build_ir(program)
     return bytes(binary), ir
 
 
+def read_u32(mem, addr):
+    if addr < 0 or addr + 4 > len(mem):
+        raise ValueError(f"Reading is out of memory bounds: {addr}")
+    return int.from_bytes(mem[addr:addr + 4], "little")
+
+
+def write_u32(mem, addr, value):
+    if addr < 0 or addr + 4 > len(mem):
+        raise ValueError(f"Writing is out of memory bounds: {addr}")
+    mem[addr:addr + 4] = (value & 0xFFFFFFFF).to_bytes(4, "little")
+
+
+def decode_and_execute(mem, pc, prog_len):
+    a = mem[pc] & 0x7
+
+    if a == 0:  # load_const
+        if pc + 7 > prog_len:
+            raise ValueError("Truncated operaion load_const")
+        val = int.from_bytes(mem[pc:pc + 7], "little")
+        B = (val >> 3) & 0x3FFFFF
+        C = (val >> 25) & 0x0FFFFFFF
+        write_u32(mem, B, C)
+        return 7, f"load_const B={B} C={C}"
+
+    if a == 2:  # read
+        if pc + 6 > prog_len:
+            raise ValueError("Truncated operaion read")
+        val = int.from_bytes(mem[pc:pc + 6], "little")
+        B = (val >> 3) & 0x3FFFFF
+        C = (val >> 25) & 0x3FFFFF
+        ptr = read_u32(mem, C)
+        operand = read_u32(mem, ptr)
+        write_u32(mem, B, operand)
+        return 6, f"read B={B} C={C} (ptr={ptr})"
+
+    if a == 6:  # write
+        if pc + 8 > prog_len:
+            raise ValueError("Truncated operaion write")
+        val = int.from_bytes(mem[pc:pc + 8], "little")
+        B = (val >> 3) & 0x3FFFFF
+        C = (val >> 25) & 0x3FFFFF
+        D = (val >> 47) & 0x3FFF
+        operand = read_u32(mem, C)
+        addr = read_u32(mem, B) + D
+        write_u32(mem, addr, operand)
+        return 8, f"write B={B} C={C} D={D} (addr={addr})"
+
+    raise ValueError(f"Unknown operation code A={a} at {pc}")
+
+
+def cmd_run(args):
+    binary = Path(args.binary).read_bytes()
+    if len(binary) > MEM_SIZE:
+        raise ValueError("Memory limit reached")
+    mem = bytearray(MEM_SIZE)
+    mem[:len(binary)] = binary
+
+    pc, steps = 0, 0
+    while pc < len(binary):
+        size, desc = decode_and_execute(mem, pc, len(binary))
+        if args.trace:
+            print(f"PC={pc:04X}: {desc}")
+        pc += size
+        steps += 1
+        if steps > args.max_steps:
+            raise RuntimeError("Step limit reached")
+
+    a, b = args.range.split(":") if args.range else (str(args.start), str(args.end))
+    start, end = int(a, 0), int(b, 0)
+    with open(args.dump, "w", encoding="utf-8") as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n')
+        f.write(f'<memory start="{start}" end="{end}">\n')
+        for addr in range(start, end + 1):
+            v = mem[addr] if 0 <= addr < MEM_SIZE else 0
+            f.write(f'  <byte address="{addr}" value="{v}" hex="0x{v:02X}"/>\n')
+        f.write("</memory>\n")
+    print(f"Executed {steps} instructions; dump: {args.dump}")
+
+
 def main():
     p = argparse.ArgumentParser(description="Ассемблер УВМ, вариант 17")
     sub = p.add_subparsers(dest="cmd", required=True)
+
     a = sub.add_parser("assemble")
     a.add_argument("source")
     a.add_argument("output")
     a.add_argument("--test", action="store_true")
     a.set_defaults(func=cmd_assemble)
+
+    r = sub.add_parser("run")
+    r.add_argument("binary")
+    r.add_argument("dump")
+    r.add_argument("--range")
+    r.add_argument("--start", type=lambda x: int(x, 0), default=0)
+    r.add_argument("--end", type=lambda x: int(x, 0), default=255)
+    r.add_argument("--trace", action="store_true")
+    r.add_argument("--max-steps", type=int, default=1_000_000)
+    r.set_defaults(func=cmd_run)
+
     args = p.parse_args()
     args.func(args)
 

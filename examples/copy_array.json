@@ -1,0 +1,13 @@
+{
+  "program": [
+    {"op": "load_const", "addr": 4000, "value": 10},
+    {"op": "load_const", "addr": 4004, "value": 20},
+    {"op": "load_const", "addr": 4008, "value": 30},
+    {"op": "load_const", "addr": 5000, "value": 4000},
+    {"op": "read", "dst": 4100, "ptr": 5000},
+    {"op": "load_const", "addr": 5000, "value": 4004},
+    {"op": "read", "dst": 4104, "ptr": 5000},
+    {"op": "load_const", "addr": 5000, "value": 4008},
+    {"op": "read", "dst": 4108, "ptr": 5000}
+  ]
+}
