@@ -7,6 +7,7 @@ class Tokenizer:
     def __init__(self, text):
         self.tokens = []
         token_specs = [
+            ('COMMENT', r'//.*'),
             ('NUMBER', r'\d+\.\d+'),
             ('ID', r'[_a-z]+'),
             ('LBRACKET', r'\['),
@@ -21,8 +22,7 @@ class Tokenizer:
             ('MUL', r'\*'),
             ('DIV', r'/'),
             ('COMMA', r','),
-            ('SKIP', r'[ \t\n]+'),
-            ('COMMENT', r'//.*'),
+            ('SKIP', r'[ \t\n]+')   
         ]
         tok_regex = '|'.join('(?P<%s>%s)' % pair for pair in token_specs)
         for mo in re.finditer(tok_regex, text):
