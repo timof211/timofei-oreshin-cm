@@ -44,7 +44,10 @@ class Parser:
         self.toml_lines = []
 
     def peek(self):
-        return self.tokens[self.pos] if self.pos < len(self.tokens) else ('EOF', '')
+        if self.pos < len(self.tokens):
+            return self.tokens[self.pos]
+        else:
+            return ('EOF', '')
 
     def next_token(self):
         tok = self.peek()
@@ -54,7 +57,9 @@ class Parser:
     def expect(self, kind):
         tok = self.next_token()
         if tok[0] != kind:
-            raise SyntaxError(f"Ожидался {kind}, получен {tok[0]} ('{tok[1]}') на позиции {self.pos}")
+            raise SyntaxError(
+                f"Ожидался {kind}, получен {tok[0]} ('{tok[1]}') \
+                    на позиции {self.pos}")
         return tok[1]
 
     def parse(self):
@@ -81,7 +86,7 @@ class Parser:
         elif tok_kind == 'LBRACKET':
             self.next_token()
             arr = []
-            while self.peek()[0] != 'RBRACKET':
+            while (self.peek()[0] != 'RBRACKET'):
                 arr.append(self.parse_value())
             self.expect('RBRACKET')
             return arr
@@ -152,16 +157,21 @@ class Parser:
             self.expect('RPAREN')
             return val
         else:
-            raise SyntaxError(f"Ожидалось число, переменная или функция, получен {tok_kind}")
+            raise SyntaxError(
+                f"Ожидалось число, переменная или функция, \
+                    получен {tok_kind}")
 
     def format_toml_value(self, val):
         if isinstance(val, list):
-            return "[" + ", ".join(self.format_toml_value(v) for v in val) + "]"
+            return "[" + ", ".join(
+                self.format_toml_value(v) for v in val) + "]"
         return str(val)
 
 def main():
-    parser = argparse.ArgumentParser(description="Транслятор учебного конфигурационного языка в TOML.")
-    parser.add_argument("output_file", help="Путь к выходному файлу в формате TOML")
+    parser = argparse.ArgumentParser(description=
+    "Транслятор учебного конфигурационного языка в TOML.")
+    parser.add_argument("output_file", help=
+    "Путь к выходному файлу в формате TOML")
     args = parser.parse_args()
 
     input_text = sys.stdin.read()
