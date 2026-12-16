@@ -6,7 +6,7 @@ grep -E 'address="(4100|4104|4108)"' tmp/copy.xml
 echo *------------------------------------------*
 python3 src/uvm.py assemble examples/ge_test.json tmp/ge.bin
 python3 src/uvm.py run tmp/ge.bin tmp/ge.xml --range 6000:6020
-grep -E 'address="(6008|6012)"' /tmp/ge.xml
+grep -E 'address="(6008|6012)"' tmp/ge.xml
 echo *------------------------------------------*
 for n in 1 2 3; do
   python3 src/uvm.py assemble examples/vector_ge_$n.json tmp/v$n.bin
